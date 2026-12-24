@@ -87,7 +87,13 @@ class Lab:
     def enter(self, netns: str, merged: Path | None, label: str) -> int:
         validate_name(netns, "netns")
         merged_s = str(merged) if merged else "-"
-        res = self.r.priv("enter", netns, merged_s, label)
+        res = self.r.priv_interactive("enter", netns, merged_s, label)
+        return res.rc
+
+    def enter_interactive(self, netns: str, merged: Path | None, label: str) -> int:
+        validate_name(netns, "netns")
+        merged_s = str(merged) if merged else "-"
+        res = self.r.priv_interactive("enter", netns, merged_s, label)
         return res.rc
 
     # -- reads used by validators ---------------------------------------

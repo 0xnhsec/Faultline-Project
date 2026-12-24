@@ -76,8 +76,6 @@ def validate(ch: Challenge, lab: Lab, merged: Path | None) -> Verdict:
             return Verdict(False, f"answer file /{v['answer_file'].lstrip('/')} not found in the lab; "
                                    "write your findings there from the player shell")
         text = answer_path.read_text(encoding="utf-8", errors="ignore")
-        ips = [ipaddress.ip_address(m) for m in ADDR_RE.findall(text)
-               if "/" not in m or True]
         ips = []
         for m in ADDR_RE.findall(text):
             try:

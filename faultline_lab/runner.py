@@ -32,6 +32,11 @@ class Runner:
     def priv(self, op: str, *args: str) -> Result:  # pragma: no cover - interface
         raise NotImplementedError
 
+    def priv_interactive(self, op: str, *args: str) -> Result:
+        """Like priv(), but stdio is inherited (used by the player shell:
+        capturing output would swallow the prompt and look like a hang)."""
+        return self.priv(op, *args)
+
     def which(self, name: str) -> str | None:
         return shutil.which(name)
 
@@ -41,7 +46,7 @@ class RealRunner(Runner):
         p = subprocess.run(args, capture_output=True, text=True)
         return Result(p.returncode, p.stdout, p.stderr)
 
-    def priv(self, op: str, *args: str) -> Result:
+    def _priv_cmd(self, op: str, *args: str) -> list[str]:
         cmd = [sys.executable, "-m", "faultline_lab.cli", "_priv", op, *args]
         # Entry script must be importable when invoked as `python -m`;
         # fall back to the `faultline` script next to the package.
@@ -61,9 +66,22 @@ class RealRunner(Runner):
                 )
                 if os.path.isfile(repo_script):
                     cmd = [repo_script, "_priv", op, *args]
-            cmd = [sudo, "--", *cmd]
+            # Pass the resolved state dir explicitly: sudo strips most env,
+            # and under sudo HOME=/root would resolve to the wrong state dir.
+            from .paths import Paths
+            cmd = [sudo, f"FAULTLINE_STATE={Paths.discover().root}", *cmd]
+        return cmd
+
+    def priv(self, op: str, *args: str) -> Result:
+        cmd = self._priv_cmd(op, *args)
         p = subprocess.run(cmd, capture_output=True, text=True)
         return Result(p.returncode, p.stdout, p.stderr)
+
+    def priv_interactive(self, op: str, *args: str) -> Result:
+        """Inherit stdio: used for the player shell so the prompt is visible."""
+        cmd = self._priv_cmd(op, *args)
+        rc = subprocess.run(cmd).returncode
+        return Result(rc)
 
 
 @dataclass

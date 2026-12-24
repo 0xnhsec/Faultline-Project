@@ -81,7 +81,16 @@ def cmd_init(args) -> int:
     rc = subprocess.run(cmd).returncode
     if rc != 0:
         return rc
-    (paths.rootfs / "etc" / "hostname").write_text("faultline-lab\n", encoding="utf-8")
+    # rootfs is root-owned after pacstrap: write hostname via sudo tee.
+    hostname = paths.rootfs / "etc" / "hostname"
+    if os.geteuid() == 0:
+        hostname.write_text("faultline-lab\n", encoding="utf-8")
+    else:
+        tee = subprocess.run([sudo, "--", "tee", str(hostname)],
+                             input="faultline-lab\n", text=True,
+                             stdout=subprocess.DEVNULL)
+        if tee.returncode != 0:
+            print("warning: could not write etc/hostname (cosmetic, continuing)", file=sys.stderr)
     print(f"rootfs ready: {paths.rootfs}")
     return 0
 
@@ -169,8 +178,8 @@ def cmd_start(args) -> int:
             result, detail = "stopped", "monitor stopped"
     except KeyboardInterrupt:
         result, detail = "stopped", "interrupted by controller (Ctrl-C)"
-    except FaultlineError as e:
-        result, detail = "stopped", f"stopped externally ({e})"
+    except Exception as e:
+        result, detail = "error", f"controller error: {e}"
     finally:
         print()
         elapsed = session.elapsed_seconds or 0.0
@@ -217,7 +226,9 @@ def cmd_enter(args) -> int:
         print("warning: FAULTLINE_NO_ROOTFS dev mode — player shell shares host rootfs "
               "but network namespace is isolated.", file=sys.stderr)
     print(f"entering {node.name} (netns {node.netns}) — `exit` to leave", file=sys.stderr)
-    return lab.enter(node.netns, merged, node.name)
+    runner = make_runner()
+    # use the interactive path so the shell's prompt is visible
+    return lab.enter_interactive(node.netns, merged, node.name)
 
 
 def cmd_hint(args) -> int:

@@ -18,6 +18,17 @@ def state_dir() -> Path:
     override = os.environ.get("FAULTLINE_STATE")
     if override:
         return Path(override).expanduser().resolve()
+    # Under sudo, HOME becomes /root: fall back to the invoking user's home
+    # (SUDO_USER) so the privileged helper agrees with the unprivileged CLI.
+    if hasattr(os, "geteuid") and os.geteuid() == 0:
+        sudo_user = os.environ.get("SUDO_USER")
+        if sudo_user and sudo_user != "root":
+            try:
+                import pwd
+                home = Path(pwd.getpwnam(sudo_user).pw_dir)
+                return (home / ".local" / "state" / "faultline").resolve()
+            except (KeyError, ImportError):
+                pass
     xdg = os.environ.get("XDG_STATE_HOME")
     base = Path(xdg).expanduser() if xdg else Path.home() / ".local" / "state"
     return (base / "faultline").resolve()
