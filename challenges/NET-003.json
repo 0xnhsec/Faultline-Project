@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "version": "1",
+  "id": "NET-003",
+  "title": "IPv4 and Subnet Configuration",
+  "campaign": "Networking Fundamentals",
+  "difficulty": "intermediate",
+  "scenario_type": "fault",
+  "description": "The link is up but the victim has no IPv4 address at all. The peer lives in 198.51.100.0/24. Figure out a correct victim address + prefix, configure it, and verify direct connectivity. There is no router, so no default gateway is needed.",
+  "learning_objectives": [
+    "Determine the connected subnet from the peer's address and prefix",
+    "Assign an IPv4 address with `ip addr add <ip>/<prefix> dev <iface>`",
+    "Explain why directly-connected hosts need matching networks, not a gateway"
+  ],
+  "nodes": [
+    {"name": "victim-01", "role": "victim", "iface": "eth0", "netns": "fl-victim", "address": null},
+    {"name": "peer-01", "role": "peer", "iface": "eth0", "netns": "fl-peer", "address": "198.51.100.20/24"}
+  ],
+  "topology": {"type": "direct-veth", "link": "eth0<->eth0", "network": "198.51.100.0/24"},
+  "initial_state": {"link": "up", "victim_address": null, "peer_address": "198.51.100.20/24"},
+  "fault_or_attacker_action": {"type": "addr_missing", "node": "victim-01", "iface": "eth0"},
+  "objective": "Give the victim a correct IPv4 address/prefix in the peer's subnet (not .20 itself) and verify ping to 198.51.100.20.",
+  "validator": {"type": "addr_and_ping", "node": "victim-01", "iface": "eth0", "peer_ip": "198.51.100.20", "expected_network": "198.51.100.0/24"},
+  "time_limit_seconds": 480,
+  "hints": [
+    "`ip -br addr` on the victim shows no IPv4; the peer is in 198.51.100.0/24.",
+    "Pick a free host address in that /24, e.g. 198.51.100.10/24 — not the peer's .20.",
+    "`ip addr add 198.51.100.10/24 dev eth0`, then ping 198.51.100.20. No gateway needed: same subnet."
+  ],
+  "cleanup_policy": "discard-session"
+}

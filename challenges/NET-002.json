@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "version": "1",
+  "id": "NET-002",
+  "title": "Link State Failure",
+  "campaign": "Networking Fundamentals",
+  "difficulty": "beginner",
+  "scenario_type": "fault",
+  "description": "The addressing plan is correct, but the victim cannot reach the peer at all. The interface exists and has an address — something is wrong below IP. Diagnose the link state and restore connectivity.",
+  "learning_objectives": [
+    "Read administrative/link state with `ip -br link`",
+    "Explain why an addressed interface can still not pass packets when it is DOWN",
+    "Restore a link with `ip link set <iface> up` and verify with ping"
+  ],
+  "nodes": [
+    {"name": "victim-01", "role": "victim", "iface": "eth0", "netns": "fl-victim", "address": "198.51.100.10/24"},
+    {"name": "peer-01", "role": "peer", "iface": "eth0", "netns": "fl-peer", "address": "198.51.100.20/24"}
+  ],
+  "topology": {"type": "direct-veth", "link": "eth0<->eth0", "network": "198.51.100.0/24"},
+  "initial_state": {"link": "down (controller-injected fault)", "victim_address": "198.51.100.10/24", "peer_address": "198.51.100.20/24"},
+  "fault_or_attacker_action": {"type": "link_down", "node": "victim-01", "iface": "eth0"},
+  "objective": "Restore the victim interface and verify reachability to the peer (198.51.100.20).",
+  "validator": {"type": "link_and_ping", "node": "victim-01", "iface": "eth0", "peer_ip": "198.51.100.20"},
+  "time_limit_seconds": 300,
+  "hints": [
+    "`ping` fails instantly here — check the link layer first with `ip -br link`.",
+    "An interface can have an address and still be administratively DOWN.",
+    "Bring it up with `ip link set eth0 up`, then re-check `ip -br addr` and ping."
+  ],
+  "cleanup_policy": "discard-session"
+}

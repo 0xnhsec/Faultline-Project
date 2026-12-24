@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "version": "1",
+  "id": "NET-001",
+  "title": "Interface Discovery",
+  "campaign": "Networking Fundamentals",
+  "difficulty": "beginner",
+  "scenario_type": "fundamentals",
+  "description": "A healthy two-node lab is already cabled up. Inspect the victim's interfaces, addresses, routes and neighbours, identify which interface faces the lab peer, and record the victim IPv4, the peer IPv4 and that interface name in your answer file.",
+  "learning_objectives": [
+    "Use `ip -br link` / `ip -br addr` to inventory interfaces and addresses",
+    "Use `ip route` and `ip neigh` to identify the directly-connected peer",
+    "Distinguish link state (UP) from having an IPv4 address"
+  ],
+  "nodes": [
+    {"name": "victim-01", "role": "victim", "iface": "eth0", "netns": "fl-victim", "address": "198.51.100.10/24"},
+    {"name": "peer-01", "role": "peer", "iface": "eth0", "netns": "fl-peer", "address": "198.51.100.20/24"}
+  ],
+  "topology": {"type": "direct-veth", "link": "eth0<->eth0", "network": "198.51.100.0/24"},
+  "initial_state": {"link": "up", "victim_address": "198.51.100.10/24", "peer_address": "198.51.100.20/24"},
+  "fault_or_attacker_action": {"type": "none"},
+  "objective": "Identify the active interface, the victim IPv4 and the peer IPv4, then write them to /answer.txt in the lab (see `faultline show NET-001`).",
+  "validator": {"type": "discovery_answer", "node": "victim-01", "iface": "eth0", "answer_file": "answer.txt"},
+  "time_limit_seconds": 300,
+  "hints": [
+    "Start with `ip -br link` and `ip -br addr` inside the player shell.",
+    "`ip route` shows the connected network; `ip neigh` shows the peer's MAC/IP.",
+    "Write e.g.: echo 'eth0 198.51.100.10 198.51.100.20' > /answer.txt"
+  ],
+  "cleanup_policy": "discard-session"
+}

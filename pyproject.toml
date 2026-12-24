@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "faultline"
+version = "0.1.0"
+description = "Learn Linux Networking by Fixing What Breaks."
+requires-python = ">=3.11"
+license = { text = "MIT" }
+
+[project.scripts]
+faultline = "faultline_lab.cli:main"
+
+[tool.setuptools]
+packages = ["faultline_lab"]
+
+[tool.setuptools.package-data]
+faultline_lab = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
